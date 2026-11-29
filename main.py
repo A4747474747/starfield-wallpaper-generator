@@ -52,10 +52,13 @@ ci = ds["ci"].to_numpy(dtype=numpy.float64)
 ci_k = b.bv2T(ci)
 ci_rgb = convert_K_to_RGB(ci_k)
 
+# to do add thing that reroll 10 times to perfer star with names
+
+
 # set star and get it cords 
 star_index = ds[["id"]].to_numpy(dtype=numpy.int32)
 star = random.randint(1,len(star_index))
-##print(star)
+print(star)
 
 #sets star to a index vaule for fun to test with always same outcome 
 # 0 is sol would point at earth
@@ -63,7 +66,7 @@ star = random.randint(1,len(star_index))
 # Sirius is 32263
 # Vega is 90979
 # proxima Centauri is 70666
-star = 27919
+#star = 27919
 star_cords = xyz[star]
 
 # get cords of every other star 
@@ -126,14 +129,14 @@ if ds["dist"][star] >= 100000:
     distance_v = ""
 else:
     distance_v = " | Distance: " + str(numpy.round((ds["dist"][star]*3.262),1)) + " LY"
-if ds["proper"][star] == "":
+if str(ds["proper"][star]) == "nan":
     name = ""
 else: 
-    name = " | Name: " + ds["proper"][star]
-if ds["spect"][star] == "":
+    name = " | Name: " + str(ds["proper"][star])
+if str(ds["spect"][star]) == "nan":
     spect = ""
 else: 
-    spect = " | Spectral Type: " + ds["spect"][star]
+    spect = " | Spectral Type: " + str(ds["spect"][star])
 #sets text to be printed onto the image 
 text = "ID: " + str(star) + distance_v + name + spect 
 
