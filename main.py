@@ -1,12 +1,13 @@
 # imports
 import numpy 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import pandas
 import random
 from PyAstronomy import pyasl
 b = pyasl.BallesterosBV_T()
 width = 1920
 height = 1080
+font_size = 16
 # math based on https://tannerhelland.com/2012/09/18/convert-temperature-rgb-algorithm-code.html
 def convert_K_to_RGB(colour_temperature: float) -> numpy.ndarray:
     """
@@ -100,8 +101,10 @@ u = f * (xc / zc)
 v = f * (yc / zc)
 px = width * 0.5 + u * (height * 0.5)
 py = height * 0.5 - v * (height * 0.5)
+
 # lables what in bounds is 
 in_bounds = (px > 0) & (px < width -1) & (py > 0) & (py < height -1)
+
 # strips out stars outside of the image
 ix = numpy.round(px[in_bounds]).astype(numpy.int32)
 iy = numpy.round(py[in_bounds]).astype(numpy.int32)
@@ -115,6 +118,28 @@ canvas[iy, ix] = ci_rgb_in
 
 # turns the canvas into a object from the canvas with rgb 
 output = Image.fromarray(numpy.clip(canvas, 0, 255).astype(numpy.uint8), mode="RGB")
+
+#set font to whatever it wants idrc what font 
+font = ImageFont.load_default(size=font_size)
+
+if ds["dist"][star] >= 100000:
+    distance_v = ""
+else:
+    distance_v = " | Distance: " + str(numpy.round((ds["dist"][star]*3.262),1)) + " LY"
+if ds["proper"][star] == "":
+    name = ""
+else: 
+    name = " | Name: " + ds["proper"][star]
+if ds["spect"][star] == "":
+    spect = ""
+else: 
+    spect = " | Spectral Type: " + ds["spect"][star]
+#sets text to be printed onto the image 
+text = "ID: " + str(star) + distance_v + name + spect 
+
+#draws text onto the image
+draw = ImageDraw.Draw(output, mode="RGB")
+draw.text((20, height-font_size-20), text, fill=(255,255,255,255), font=font)
 
 #saves the image as a file on the disk 
 output.save("test2.png")
