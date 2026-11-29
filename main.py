@@ -8,6 +8,7 @@ b = pyasl.BallesterosBV_T()
 width = 1920
 height = 1080
 font_size = 16
+
 # math based on https://tannerhelland.com/2012/09/18/convert-temperature-rgb-algorithm-code.html
 def convert_K_to_RGB(colour_temperature: float) -> numpy.ndarray:
     """
@@ -44,20 +45,29 @@ def convert_K_to_RGB(colour_temperature: float) -> numpy.ndarray:
 
     rgb = numpy.stack([red, green, blue], axis=-1)
     return numpy.nan_to_num(numpy.clip(rgb, 0.0, 255.0), nan=255.0)
+
 #load star dataset and get xyz 
 ds = pandas.read_csv("hygdata_v42-trimmed.csv")
 xyz = ds[["x", "y", "z"]].to_numpy(dtype=numpy.float64)
+
 # loads color index
 ci = ds["ci"].to_numpy(dtype=numpy.float64)
 ci_k = b.bv2T(ci)
 ci_rgb = convert_K_to_RGB(ci_k)
 
-# to do add thing that reroll 10 times to perfer star with names
-
-
-# set star and get it cords 
+# set star index 
 star_index = ds[["id"]].to_numpy(dtype=numpy.int32)
-star = random.randint(1,len(star_index))
+# loops through stars to perfer stars with names 
+i = 1 
+while i < 20:
+    star = random.randint(1,len(star_index))
+    if str(ds["proper"][star]) != "nan":
+        break
+    else:
+        i = i + 1
+        # print stars it tries for testing 
+#        print("temp" + str(star))
+# prints stars for debugging any edge cases in the dataset 
 print(star)
 
 #sets star to a index vaule for fun to test with always same outcome 
@@ -67,11 +77,14 @@ print(star)
 # Vega is 90979
 # proxima Centauri is 70666
 #star = 27919
+
+# gets the star cords from the star 
 star_cords = xyz[star]
 
 # get cords of every other star 
 other_xyz = numpy.delete(xyz, star, axis=0)
 ci_rgb = numpy.delete(ci_rgb, star, axis=0)
+
 #gets the 3d camera angles pointing at sol system 
 forward = -star_cords / numpy.linalg.norm(-star_cords)
 
@@ -125,6 +138,7 @@ output = Image.fromarray(numpy.clip(canvas, 0, 255).astype(numpy.uint8), mode="R
 #set font to whatever it wants idrc what font 
 font = ImageFont.load_default(size=font_size)
 
+# adds checks for text that will be printed onto the image 
 if ds["dist"][star] >= 100000:
     distance_v = ""
 else:
@@ -137,6 +151,7 @@ if str(ds["spect"][star]) == "nan":
     spect = ""
 else: 
     spect = " | Spectral Type: " + str(ds["spect"][star])
+
 #sets text to be printed onto the image 
 text = "ID: " + str(star) + distance_v + name + spect 
 
@@ -144,5 +159,5 @@ text = "ID: " + str(star) + distance_v + name + spect
 draw = ImageDraw.Draw(output, mode="RGB")
 draw.text((20, height-font_size-20), text, fill=(255,255,255,255), font=font)
 
-#saves the image as a file on the disk 
-output.save("test2.png")
+#saves the image as a file on the disk based off the star
+output.save("./wallpaper/HYG_star_" + str(star) + ".png")
