@@ -5,6 +5,8 @@ import pandas
 import random
 from PyAstronomy import pyasl
 b = pyasl.BallesterosBV_T()
+
+# sets global vars to change if you would like
 width = 1920
 height = 1080
 font_size = 16
@@ -45,18 +47,27 @@ def convert_K_to_RGB(colour_temperature: float) -> numpy.ndarray:
 
     rgb = numpy.stack([red, green, blue], axis=-1)
     return numpy.nan_to_num(numpy.clip(rgb, 0.0, 255.0), nan=255.0)
+# uses the same blur for each star so it doesnt use a large amount of cpu doing the same math for each one 
+def make_glow_sprite(radius: int = 9) -> numpy.ndarray:
+    y, x = numpy.mgrid[-radius : radius + 1, -radius : radius + 1]
+    dist = numpy.sqrt(x**2 + y**2) / radius
+    sprite = numpy.clip(1.0 - dist, 0.0, 1.0) ** 2.4
+    sprite[dist > 1.0] = 0.0
+    return sprite.astype(numpy.float32)
 
 #load star dataset and get xyz 
 ds = pandas.read_csv("hygdata_v42-trimmed.csv")
 xyz = ds[["x", "y", "z"]].to_numpy(dtype=numpy.float64)
 
+#loads star lum
+lum = ds["lum"].to_numpy(dtype=numpy.float64)
+
 # loads color index
 ci = ds["ci"].to_numpy(dtype=numpy.float64)
-ci_k = b.bv2T(ci)
-ci_rgb = convert_K_to_RGB(ci_k)
 
 # set star index 
 star_index = ds[["id"]].to_numpy(dtype=numpy.int32)
+
 # loops through stars to perfer stars with names 
 i = 1 
 while i < 20:
@@ -67,6 +78,7 @@ while i < 20:
         i = i + 1
         # print stars it tries for testing 
 #        print("temp" + str(star))
+
 # prints stars for debugging any edge cases in the dataset 
 print(star)
 
@@ -83,7 +95,7 @@ star_cords = xyz[star]
 
 # get cords of every other star 
 other_xyz = numpy.delete(xyz, star, axis=0)
-ci_rgb = numpy.delete(ci_rgb, star, axis=0)
+ci_other = numpy.delete(ci, star, axis=0)
 
 #gets the 3d camera angles pointing at sol system 
 forward = -star_cords / numpy.linalg.norm(-star_cords)
@@ -109,7 +121,7 @@ front = zc > 0.00001
 xc = xc[front]
 yc = yc[front]
 zc = zc[front]
-ci_rgb_c = ci_rgb[front]
+ci_c = ci_other[front]
 
 # projects onto a 2d plane with a fov of 70 because i choose 70 fov 
 f = 1.0 / numpy.tan(numpy.deg2rad(70 * 0.5))
@@ -124,13 +136,17 @@ in_bounds = (px > 0) & (px < width -1) & (py > 0) & (py < height -1)
 # strips out stars outside of the image
 ix = numpy.round(px[in_bounds]).astype(numpy.int32)
 iy = numpy.round(py[in_bounds]).astype(numpy.int32)
-ci_rgb_in = ci_rgb_c[in_bounds]
+ci_in = ci_c[in_bounds]
 
 # sets canvas parameters aka 1080p or what ever the res is set to blank pixels using 32 bit float for each pixel 
 canvas = numpy.zeros((height, width, 3), dtype=numpy.float32)
 
-#turns stars into white dots on the canvas
-canvas[iy, ix] = ci_rgb_in
+# converts color into rgb 
+ci_k = b.bv2T(ci_in)
+ci_rgb = convert_K_to_RGB(ci_k)
+
+#turns stars into dots on the canvas
+canvas[iy, ix] = ci_rgb
 
 # turns the canvas into a object from the canvas with rgb 
 output = Image.fromarray(numpy.clip(canvas, 0, 255).astype(numpy.uint8), mode="RGB")
@@ -153,7 +169,7 @@ else:
     spect = " | Spectral Type: " + str(ds["spect"][star])
 
 #sets text to be printed onto the image 
-text = "ID: " + str(star) + distance_v + name + spect 
+text = "ID: " + str(star) + distance_v + name + spect + " | Stars in photo: " + str(len(iy))
 
 #draws text onto the image
 draw = ImageDraw.Draw(output, mode="RGB")
