@@ -11,6 +11,7 @@ import pandas
 import random
 from PyAstronomy import pyasl
 from scipy.ndimage import gaussian_filter
+import os
 b = pyasl.BallesterosBV_T()
 
 # sets global vars to change if you would like
@@ -55,18 +56,45 @@ def convert_K_to_RGB(colour_temperature: float) -> numpy.ndarray:
     rgb = numpy.stack([red, green, blue], axis=-1)
     return numpy.nan_to_num(numpy.clip(rgb, 0.0, 255.0), nan=255.0)
 
-#load star dataset and get xyz 
+#load star dataset
 ds = pandas.read_csv("hygdata_v42.csv")
-xyz = ds[["x", "y", "z"]].to_numpy(dtype=numpy.float64)
 
-#loads star lum
-lum = numpy.nan_to_num(ds["lum"].to_numpy(dtype=numpy.float64), nan=1.0)
+if os.path.exists('cache.npz'):
+    data = numpy.load('cache.npz', allow_pickle=True)
+    xyz = data["xyz"]
+    lum = data["lum"]
+    star_index = data["star_index"]
+    li_rgb = data["li_rgb"]
+else:
+    #gets xyz from the dataset
+    xyz = ds[["x", "y", "z"]].to_numpy(dtype=numpy.float64)
 
-# loads color index
-ci = ds["ci"].to_numpy(dtype=numpy.float64)
+    #makes star lum for compatibility with the much larger athyg_40.csv if one wishes 
+    lum = numpy.nan_to_num(10.0 ** ((4.85 - ds["absmag"].to_numpy(dtype=numpy.float64)) / 2.5), nan=1.0)
 
-# set star index 
-star_index = ds[["id"]].to_numpy(dtype=numpy.int32)
+    # loads color index
+    ci = ds["ci"].to_numpy(dtype=numpy.float64)
+
+    # set star index 
+    star_index = ds[["id"]].to_numpy(dtype=numpy.int32)
+
+    # converts color into rgb 
+    ci_k = b.bv2T(ci)
+    ci_rgb = convert_K_to_RGB(ci_k)
+
+    # converts color into 0-1 space
+    li_rgb = (ci_rgb / 255.0) ** 2.2
+    #saves to cache
+    numpy.savez(
+        'cache.npz',
+        xyz=xyz,
+        lum=lum,
+        star_index=star_index,
+        li_rgb=li_rgb,
+
+    )
+
+
 
 # sets canvas parameters aka 1080p or what ever the res is set to blank pixels using 32 bit float for each pixel 
 canvas = numpy.zeros((height - 1, width - 1, 3), dtype=numpy.float32)
@@ -104,7 +132,7 @@ star_cords = xyz[star]
 
 # get cords of every other star 
 other_xyz = numpy.delete(xyz, star, axis=0)
-ci_other = numpy.delete(ci, star, axis=0)
+li_rgb_other = numpy.delete(li_rgb, star, axis=0)
 lum_1 = numpy.delete(lum, star, axis=0)
 #gets the 3d camera angles pointing at sol system 
 forward = -star_cords / numpy.linalg.norm(-star_cords)
@@ -130,7 +158,7 @@ front = zc > 0.00001
 xc = xc[front]
 yc = yc[front]
 zc = zc[front]
-ci_c = ci_other[front]
+li_rgb_c = li_rgb_other[front]
 lum_2 = lum_1[front]
 
 # projects onto a 2d plane with a fov of 70 because i choose 70 fov 
@@ -147,15 +175,8 @@ in_bounds = (px > 0) & (px < width - 1) & (py > 0) & (py < height - 1)
 ix = numpy.round(px[in_bounds]).astype(numpy.int32)
 iy = numpy.round(py[in_bounds]).astype(numpy.int32)
 zc = zc[in_bounds]
-ci_in = ci_c[in_bounds]
+li_rgb_in = li_rgb_c[in_bounds]
 lum_3 = lum_2[in_bounds]
-
-# converts color into rgb 
-ci_k = b.bv2T(ci_in)
-ci_rgb = convert_K_to_RGB(ci_k)
-
-# converts color into 0-1 space
-li_rgb = (ci_rgb / 255.0) ** 2.2
 
 # uses lum to get intensity
 intensity = (lum_3 / (zc * zc)) * 5000
@@ -163,7 +184,7 @@ intensity = numpy.column_stack([intensity] * 3)
 
 # adds colors together so that when stars overlap the colors are added not overwritten
 buffer = numpy.zeros((height, width, 3), dtype=numpy.float64)
-numpy.add.at(buffer, (iy, ix), li_rgb * intensity)
+numpy.add.at(buffer, (iy, ix), li_rgb_in * intensity)
 
 # chooses star over 1.0 so that only bright ones glow 
 glare_stars = numpy.maximum(0.0, buffer - 2.5)
@@ -196,6 +217,7 @@ output = Image.fromarray(canvas)
 
 #set font to whatever it wants idrc what font 
 font = ImageFont.load_default(size=font_size)
+
 # adds checks for text that will be printed onto the image 
 if ds["dist"][star] >= 100000:
     distance_v = ""
