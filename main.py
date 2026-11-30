@@ -53,13 +53,23 @@ ds = pandas.read_csv("hygdata_v42-trimmed.csv")
 xyz = ds[["x", "y", "z"]].to_numpy(dtype=numpy.float64)
 
 #loads star lum
-lum = ds["lum"].to_numpy(dtype=numpy.float64)
+lum = numpy.nan_to_num(ds["lum"].to_numpy(dtype=numpy.float64), nan=1.0)
 
 # loads color index
 ci = ds["ci"].to_numpy(dtype=numpy.float64)
 
 # set star index 
 star_index = ds[["id"]].to_numpy(dtype=numpy.int32)
+
+# sets canvas parameters aka 1080p or what ever the res is set to blank pixels using 32 bit float for each pixel 
+canvas = numpy.zeros((height - 1, width - 1, 3), dtype=numpy.float32)
+
+#adds a background gradient
+back_ground_y = numpy.linspace(4, 12, height - 1, dtype=numpy.float32)[:, None, None]
+back_ground_x = numpy.linspace(2, 8, width - 1, dtype=numpy.float32)[None, :, None]
+canvas[:, :, 0] = back_ground_x[:, :, 0] * 0.2
+canvas[:, :, 1] = back_ground_y[:, :, 0] * 0.6
+canvas[:, :, 2] = back_ground_y[:, :, 0] * 1.2
 
 # loops through stars to perfer stars with names 
 i = 1 
@@ -125,7 +135,7 @@ px = width * 0.5 + u * (height * 0.5)
 py = height * 0.5 - v * (height * 0.5)
 
 # lables what in bounds is 
-in_bounds = (px > 0) & (px < width -1) & (py > 0) & (py < height -1)
+in_bounds = (px > 0) & (px < width - 1) & (py > 0) & (py < height - 1)
 
 # strips out stars outside of the image
 ix = numpy.round(px[in_bounds]).astype(numpy.int32)
@@ -134,25 +144,32 @@ zc = zc[in_bounds]
 ci_in = ci_c[in_bounds]
 lum_3 = lum_2[in_bounds]
 
-# sets canvas parameters aka 1080p or what ever the res is set to blank pixels using 32 bit float for each pixel 
-canvas = numpy.zeros((height, width, 3), dtype=numpy.float32)
-
 # converts color into rgb 
 ci_k = b.bv2T(ci_in)
 ci_rgb = convert_K_to_RGB(ci_k)
 
-#adds a background gradient
-back_ground_y = numpy.linspace(4, 12, height, dtype=numpy.float32)[:, None, None]
-back_ground_x = numpy.linspace(2, 8, width, dtype=numpy.float32)[None, :, None]
-canvas[:, :, 0] = back_ground_x[:, :, 0] * 0.2
-canvas[:, :, 1] = back_ground_y[:, :, 0] * 0.6
-canvas[:, :, 2] = back_ground_y[:, :, 0] * 1.2
+# converts color into 0-1 space
+li_rgb = (ci_rgb / 255.0) ** 2.2
 
-#turns stars into dots on the canvas overwriting the background
-canvas[iy, ix] = ci_rgb
+# uses lum to get intensity
+intensity = (lum_3 / (zc * zc)) * 5000
+intensity = numpy.column_stack([intensity] * 3)
+
+# adds colors together so that when stars overlap the colors are added not overwritten
+buffer = numpy.zeros((height, width, 3), dtype=numpy.float64)
+numpy.add.at(buffer, (iy, ix), li_rgb * intensity)
+
+# tone maps it back to 0-1 space 
+mapped = buffer / (1.0 + buffer)
+
+# converts tosrgb space
+rgb_uncliped = (mapped ** (1.0 / 2.2)) * 255.0
+
+# clips rgb 
+canvas = numpy.clip(rgb_uncliped, 0 , 255).astype(numpy.uint8)
 
 # turns the canvas into a object from the canvas with rgb 
-output = Image.fromarray(numpy.clip(canvas, 0, 255).astype(numpy.uint8), mode="RGB")
+output = Image.fromarray(canvas)
 
 #set font to whatever it wants idrc what font 
 font = ImageFont.load_default(size=font_size)
