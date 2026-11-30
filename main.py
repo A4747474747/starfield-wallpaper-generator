@@ -1,9 +1,16 @@
+# to do list
+#create readme / description of project
+# update the hud text for more/better info
+# create supporting stuff around it for daily regens and changes desktop wallpaper
+# create code to put the daily gen on website
+#  
 # imports
 import numpy 
 from PIL import Image, ImageDraw, ImageFont
 import pandas
 import random
 from PyAstronomy import pyasl
+from scipy.ndimage import gaussian_filter
 b = pyasl.BallesterosBV_T()
 
 # sets global vars to change if you would like
@@ -159,10 +166,27 @@ intensity = numpy.column_stack([intensity] * 3)
 buffer = numpy.zeros((height, width, 3), dtype=numpy.float64)
 numpy.add.at(buffer, (iy, ix), li_rgb * intensity)
 
-# tone maps it back to 0-1 space 
-mapped = buffer / (1.0 + buffer)
+# chooses star over 1.0 so that only bright ones glow 
+glare_stars = numpy.maximum(0.0, buffer - 2.5)
 
-# converts tosrgb space
+#uses gaussian_filter to get glow
+t_glow = gaussian_filter(glare_stars, sigma=(1.2, 1.2, 0))
+w_glow  = gaussian_filter(glare_stars, sigma=(4.0, 4.0, 0))
+
+# adds the glare into the buffer
+buffer += (t_glow * 0.25) + (w_glow * 0.1)
+
+# tone maps it back to 0-1 space 
+rgb_mapped = buffer / (1.0 + buffer)
+
+# uses lumianced based Reinhard instead of the normal Reinhard to provent too much color washing
+lum_4 = 0.2126 * buffer[..., 0] + 0.7152 * buffer[..., 1] + 0.0722 * buffer[..., 2]
+lum_mapped = numpy.clip(buffer / (1.0 + lum_4[..., None]), 0.0, 1.0)
+
+# blending colors
+mapped = (0.7 * lum_mapped) + ((1.0 - 0.6) * rgb_mapped)
+
+# converts to rgb space
 rgb_uncliped = (mapped ** (1.0 / 2.2)) * 255.0
 
 # clips rgb 
