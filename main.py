@@ -56,7 +56,7 @@ def convert_K_to_RGB(colour_temperature: float) -> numpy.ndarray:
     return numpy.nan_to_num(numpy.clip(rgb, 0.0, 255.0), nan=255.0)
 
 #load star dataset and get xyz 
-ds = pandas.read_csv("hygdata_v42-trimmed.csv")
+ds = pandas.read_csv("hygdata_v42.csv")
 xyz = ds[["x", "y", "z"]].to_numpy(dtype=numpy.float64)
 
 #loads star lum
@@ -81,7 +81,7 @@ canvas[:, :, 2] = back_ground_y[:, :, 0] * 1.2
 # loops through stars to perfer stars with names 
 i = 1 
 while i < 20:
-    star = random.randint(1,len(star_index))
+    star = random.randint(1,len(star_index - 1))
     if str(ds["proper"][star]) != "nan":
         break
     else:
@@ -90,8 +90,7 @@ while i < 20:
 #        print("temp" + str(star))
 
 # prints stars for debugging any edge cases in the dataset 
-print(star)
-
+#print(star)
 #sets star to a index vaule for fun to test with always same outcome 
 # 0 is sol would point at earth
 # Betelgeuse is 27919

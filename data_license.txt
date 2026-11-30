@@ -1,9 +1,9 @@
-HYG Stellar Database (v4.2) - Modified Subset
-Original data copyright (c) David Nash / The Astronomy Nexus
+HYG Stellar Database (v4.2)
+Copyright (c) David Nash / The Astronomy Nexus
 Source: https://www.astronexus.com/projects/hyg
 Repository: https://codeberg.org/astronexus/hyg
 
-Changes made: Removed unused columns from the original HYG v4.2 CSV.
-
-This modified dataset is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
+This dataset is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
 To view a copy of this license, visit: https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: None (unmodified original dataset).
