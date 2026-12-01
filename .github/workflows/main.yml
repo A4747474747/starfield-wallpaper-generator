@@ -32,6 +32,18 @@ jobs:
         run: |
           pyinstaller --collect-submodules PyAstronomy --onefile --add-data "hygdata_v42.csv;." main.py
 
+      - name: Test Linux Binary
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x ./dist/main
+          ./dist/main
+          ls ./wallpaper/*.png
+
+      - name: Test Windows Executable
+        if: runner.os == 'Windows'
+        run: |
+          .\dist\main.exe
+          if (!(Test-Path ".\wallpaper\*.png")) { exit 1 }
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
