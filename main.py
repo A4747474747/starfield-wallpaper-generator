@@ -6,7 +6,12 @@ import random
 from PyAstronomy import pyasl
 from scipy.ndimage import gaussian_filter
 import os
+from pathlib import Path
 b = pyasl.BallesterosBV_T()
+
+#makes output dir
+Path("wallpaper").mkdir(parents=True, exist_ok=True)
+
 
 # sets global vars to change if you would like
 width = 1920

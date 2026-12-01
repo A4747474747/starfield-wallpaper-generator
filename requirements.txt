@@ -3,3 +3,4 @@ Pillow
 pandas
 PyAstronomy
 scipy
+pathlib
