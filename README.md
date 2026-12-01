@@ -1,4 +1,4 @@
-A starfield wallpaper generator that uses the HYG catalog (Copyright (c) David Nash / The Astronomy Nexus) and picks a random star with a slight preference to stars with names and renders a view from there pointing at Sol III. The render has bloom for brighter stars varing brightness based off star lumosity and distance a slight blue green gradient for the background.
+A starfield wallpaper generator that uses the HYG catalog (Copyright (c) David Nash / The Astronomy Nexus) and picks a random star with a slight preference to stars with names and renders a view from there pointing at Sol III. The render has bloom for brighter stars varying brightness based off star luminosity and distance a slight blue green gradient for the background.
 
 a demo link
 https://youtu.be/AJi21jfO6ls
