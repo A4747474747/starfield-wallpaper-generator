@@ -56,7 +56,8 @@ def convert_K_to_RGB(colour_temperature: float) -> numpy.ndarray:
     return numpy.nan_to_num(numpy.clip(rgb, 0.0, 255.0), nan=255.0)
 
 #load star dataset
-ds = pandas.read_csv("hygdata_v42.csv")
+csv_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "hygdata_v42.csv"
+ds = pandas.read_csv(csv_path)
 
 if os.path.exists('cache.npz'):
     data = numpy.load('cache.npz', allow_pickle=True)
