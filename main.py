@@ -7,6 +7,7 @@ from PyAstronomy import pyasl
 from scipy.ndimage import gaussian_filter
 import os
 from pathlib import Path
+import sys
 b = pyasl.BallesterosBV_T()
 
 #makes output dir
