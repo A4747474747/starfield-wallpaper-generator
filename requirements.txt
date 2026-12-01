@@ -4,3 +4,4 @@ pandas
 PyAstronomy
 scipy
 pathlib
+pyinstaller
