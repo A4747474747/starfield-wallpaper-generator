@@ -1,8 +1,3 @@
-# to do list
-#create readme / description of project
-# create supporting stuff around it for daily regens and changes desktop wallpaper
-# create code to put the daily gen on website
-#  
 # imports
 import numpy 
 from PIL import Image, ImageDraw, ImageFont
