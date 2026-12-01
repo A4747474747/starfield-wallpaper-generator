@@ -1,6 +1,5 @@
 # to do list
 #create readme / description of project
-# update the hud text for more/better info
 # create supporting stuff around it for daily regens and changes desktop wallpaper
 # create code to put the daily gen on website
 #  
@@ -231,9 +230,13 @@ if str(ds["spect"][star]) == "nan":
     spect = ""
 else: 
     spect = " | Spectral Type: " + str(ds["spect"][star])
+if str(ds["hip"][star]) == "nan":
+    id_star = "ID: " + str(star)
+else: 
+    id_star = "Hip Id: " + str(ds["hip"][star])
 
 #sets text to be printed onto the image 
-text = "ID: " + str(star) + distance_v + name + spect + " | Stars in photo: " + str(len(iy))
+text = id_star + distance_v + name + spect + " | Stars in photo: " + str(len(iy))
 
 #draws text onto the image
 draw = ImageDraw.Draw(output, mode="RGB")
