@@ -1,6 +1,7 @@
 [Unit]
-Description=change the execstart to the correct path also make sure to copy this file along with the timer file into ~/.config/systemd/user
+Description=change the execstart to the correct path also make sure to copy this file along with the timer file into ~/.config/systemd/user and change
 Description=Run daily at noon to make and change wallpaper
 [Service]
 Type=oneshot
-ExecStart=/home/aidan/starfield-wallpaper-generator/main.sh
+ExecStart=/"path here"/starfield-wallpaper-generator/main.sh
+WorkingDirectory=/"path here"/starfield-wallpaper-generator/
